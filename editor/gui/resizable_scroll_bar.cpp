@@ -45,7 +45,15 @@ void ResizableScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 	const double max_resize_handle_right = max_resize_handle_left + get_resize_handle_size();
 
 	if (b.is_valid()) {
+		if (b->get_button_index() != MouseButton::LEFT) {
+			ScrollBar::gui_input(p_event);
+			return;
+		}
 		if (b->is_pressed()) {
+			if (get_grabber_size() < get_resize_handle_size() * 2.0) {
+				ScrollBar::gui_input(p_event);
+				return;
+			}
 			double ofs = orientation == VERTICAL ? b->get_position().y : b->get_position().x;
 			if ((min_resize_handle_right < ofs && ofs < max_resize_handle_left) || (ofs < min_resize_handle_left || max_resize_handle_right < ofs)) {
 				// Clicking either on the center/scroll bar, or outside of the scroll bar
