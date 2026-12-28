@@ -134,7 +134,10 @@ Error FileAccessCompressed::open_internal(const String &p_path, int p_mode_flags
 		//don't store anything else unless it's done saving!
 	} else {
 		char rmagic[5];
-		f->get_buffer((uint8_t *)rmagic, 4);
+		if (f->get_buffer((uint8_t *)rmagic, 4) != 4) {
+			f.unref();
+			return ERR_FILE_CORRUPT;
+		}
 		rmagic[4] = 0;
 		err = ERR_FILE_UNRECOGNIZED;
 		if (magic != rmagic || (err = open_after_magic(f)) != OK) {
