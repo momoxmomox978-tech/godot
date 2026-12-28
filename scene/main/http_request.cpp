@@ -300,7 +300,12 @@ bool HTTPRequest::_handle_response(bool *ret_value) {
 			Error err;
 			if (new_request.begins_with("http")) {
 				// New url, new request.
-				_parse_url(new_request);
+				err = _parse_url(new_request);
+				if (err != OK) {
+					_defer_done(RESULT_REQUEST_FAILED, response_code, response_headers, PackedByteArray());
+					*ret_value = true;
+					return true;
+				}
 			} else {
 				request_string = new_request;
 			}
