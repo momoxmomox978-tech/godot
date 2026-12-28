@@ -197,6 +197,7 @@ bool HTTPClientWeb::is_blocking_mode_enabled() const {
 }
 
 void HTTPClientWeb::set_read_chunk_size(int p_size) {
+	ERR_FAIL_COND(p_size < 256 || p_size > (1 << 24));
 	read_limit = p_size;
 }
 
