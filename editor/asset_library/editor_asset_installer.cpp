@@ -52,7 +52,7 @@
 static bool _is_safe_asset_path(const String &p_path) {
 	// Asset archives are untrusted input. Reject absolute paths, parent traversal,
 	// and alternate separators before joining an entry with the install directory.
-	if (p_path.is_empty() || p_path.find_char('\\\\') != -1) {
+	if (p_path.is_empty() || p_path.find_char('\\') != -1) {
 		return false;
 	}
 
@@ -153,7 +153,7 @@ void EditorAssetInstaller::open_asset(const String &p_path, bool p_autoskip_topl
 		char fname[16384];
 		if (unzGetCurrentFileInfo64(pkg, &info, fname, sizeof(fname), nullptr, 0, nullptr, 0) != UNZ_OK) {
 			unzClose(pkg);
-			EditorToaster::get_singleton()->popup_str(vformat(TTR("Error reading asset archive for \\"%s\\"."), asset_name), EditorToaster::SEVERITY_ERROR);
+			EditorToaster::get_singleton()->popup_str(vformat(TTR("Error reading asset archive for \"%s\"."), asset_name), EditorToaster::SEVERITY_ERROR);
 			return;
 		}
 
