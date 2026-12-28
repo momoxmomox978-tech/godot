@@ -49,6 +49,22 @@
 #include "scene/gui/separator.h"
 #include "scene/gui/split_container.h"
 
+static bool _is_safe_asset_path(const String &p_path) {
+	// Asset archives are untrusted input. Reject absolute paths, parent traversal,
+	// and alternate separators before joining an entry with the install directory.
+	if (p_path.is_empty() || p_path.find_char('\\') != -1) {
+		return false;
+	}
+
+	String path = p_path.trim_suffix("/");
+	if (path.is_empty() || path.is_absolute_path()) {
+		return false;
+	}
+
+	String simplified_path = path.simplify_path();
+	return simplified_path == path && simplified_path != "." && simplified_path != ".." && !simplified_path.begins_with("../");
+}
+
 static bool _is_zip_entry_symlink(const unz_file_info64 &p_info) {
 	static constexpr uint32_t UNIX_FILE_TYPE_MASK = 0170000;
 	static constexpr uint32_t UNIX_FILE_TYPE_SYMLINK = 0120000;
@@ -135,9 +151,18 @@ void EditorAssetInstaller::open_asset(const String &p_path, bool p_autoskip_topl
 		//get filename
 		unz_file_info64 info;
 		char fname[16384];
-		unzGetCurrentFileInfo64(pkg, &info, fname, 16384, nullptr, 0, nullptr, 0);
+		if (unzGetCurrentFileInfo64(pkg, &info, fname, sizeof(fname), nullptr, 0, nullptr, 0) != UNZ_OK) {
+			unzClose(pkg);
+			EditorToaster::get_singleton()->popup_str(vformat(TTR("Error reading asset archive for \"%s\"."), asset_name), EditorToaster::SEVERITY_ERROR);
+			return;
+		}
 
 		String source_name = String::utf8(fname);
+		if (!_is_safe_asset_path(source_name)) {
+			unzClose(pkg);
+			EditorToaster::get_singleton()->popup_str(vformat(TTR("Asset archive contains an unsafe path: %s"), source_name), EditorToaster::SEVERITY_ERROR);
+			return;
+		}
 
 		// Create intermediate directories if they aren't reported by unzip.
 		// We are only interested in subfolders, so skip the root slash.
@@ -537,6 +562,10 @@ void EditorAssetInstaller::_install_asset() {
 		}
 
 		String source_name = String::utf8(fname);
+		if (!_is_safe_asset_path(source_name)) {
+			failed_files.push_back(source_name);
+			continue;
+		}
 		if (!_is_item_checked(source_name)) {
 			continue;
 		}
@@ -557,6 +586,13 @@ void EditorAssetInstaller::_install_asset() {
 
 			da->make_dir_recursive(target_path);
 		} else {
+			// Symbolic links can redirect later extraction writes outside the project.
+			// Do not install archive symlinks.
+			if (_is_zip_entry_symlink(info)) {
+				failed_files.push_back(target_path);
+				continue;
+			}
+
 			Vector<uint8_t> uncomp_data;
 			uncomp_data.resize(info.uncompressed_size);
 
