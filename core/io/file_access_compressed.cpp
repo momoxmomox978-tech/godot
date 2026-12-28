@@ -45,6 +45,10 @@ Error FileAccessCompressed::open_after_magic(Ref<FileAccess> p_base) {
 	cmode = (Compression::Mode)f->get_32();
 	block_size = f->get_32();
 	read_total = f->get_32();
+	if (f->get_error() != OK) {
+		f.unref();
+		ERR_FAIL_V_MSG(ERR_FILE_CORRUPT, vformat("Can't read compressed file header from '%s'.", p_base->get_path()));
+	}
 
 	// Validate the header and block table before allocating buffers or indexing
 	// into the block list. The block count must be calculated in 64 bits:
@@ -130,7 +134,10 @@ Error FileAccessCompressed::open_internal(const String &p_path, int p_mode_flags
 		//don't store anything else unless it's done saving!
 	} else {
 		char rmagic[5];
-		f->get_buffer((uint8_t *)rmagic, 4);
+		if (f->get_buffer((uint8_t *)rmagic, 4) != 4) {
+			f.unref();
+			return ERR_FILE_CORRUPT;
+		}
 		rmagic[4] = 0;
 		err = ERR_FILE_UNRECOGNIZED;
 		if (magic != rmagic || (err = open_after_magic(f)) != OK) {
@@ -234,7 +241,9 @@ void FileAccessCompressed::seek(uint64_t p_position) {
 			if (block_idx != read_block) {
 				read_block = block_idx;
 				f->seek(read_blocks[read_block].offset);
-				f->get_buffer(comp_buffer.ptrw(), read_blocks[read_block].csize);
+				if (f->get_buffer(comp_buffer.ptrw(), read_blocks[read_block].csize) != read_blocks[read_block].csize) {
+					ERR_FAIL_MSG("Compressed file is truncated.");
+				}
 				read_block_size = read_block == read_block_count - 1 ? read_total % block_size : block_size;
 				const int64_t ret = Compression::decompress(buffer.ptrw(), read_blocks.size() == 1 ? read_total : block_size, comp_buffer.ptr(), read_blocks[read_block].csize, cmode);
 				ERR_FAIL_COND_MSG(ret != read_block_size, "Compressed file is corrupt.");
@@ -320,7 +329,9 @@ uint64_t FileAccessCompressed::get_buffer(uint8_t *p_dst, uint64_t p_length) con
 		}
 
 		// Read the next block of compressed data.
-		f->get_buffer(comp_buffer.ptrw(), read_blocks[read_block].csize);
+		if (f->get_buffer(comp_buffer.ptrw(), read_blocks[read_block].csize) != read_blocks[read_block].csize) {
+			ERR_FAIL_V_MSG(-1, "Compressed file is truncated.");
+		}
 		read_block_size = read_block == read_block_count - 1 ? read_total % block_size : block_size;
 		const int64_t ret = Compression::decompress(buffer.ptrw(), read_blocks.size() == 1 ? read_total : block_size, comp_buffer.ptr(), read_blocks[read_block].csize, cmode);
 		ERR_FAIL_COND_V_MSG(ret != read_block_size, -1, "Compressed file is corrupt.");
