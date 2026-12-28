@@ -50,7 +50,7 @@ void ResizableScrollBar::gui_input(const Ref<InputEvent> &p_event) {
 			return;
 		}
 		if (b->is_pressed()) {
-			if (get_grabber_size() < get_resize_handle_size() * 2.0) {
+			if (get_grabber_size() < get_resize_handle_size() * 2.0 && !min_handle_being_dragged && !max_handle_being_dragged) {
 				ScrollBar::gui_input(p_event);
 				return;
 			}
