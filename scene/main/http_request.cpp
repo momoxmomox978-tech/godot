@@ -125,14 +125,14 @@ Error HTTPRequest::request_raw(const String &p_url, const Vector<String> &p_cust
 	ERR_FAIL_COND_V(!is_inside_tree(), ERR_UNCONFIGURED);
 	ERR_FAIL_COND_V_MSG(requesting, ERR_BUSY, "HTTPRequest is processing a request. Wait for completion or cancel it before attempting a new one.");
 
+	method = p_method;
+
+	RETURN_IF_ERROR(_parse_url(p_url));
+
 	if (timeout > 0) {
 		timer->stop();
 		timer->start(timeout);
 	}
-
-	method = p_method;
-
-	RETURN_IF_ERROR(_parse_url(p_url));
 
 	headers = p_custom_headers;
 
