@@ -334,13 +334,29 @@ const GodotInputDragDrop = {
 				const next = `${path}/${entry.name}`;
 				drop.pending.push(() => new Promise(function (resolve, reject) {
 					const reader = entry.createReader();
-					reader.readEntries(function (entries) {
+					const read_all_entries = function (dir_reader) {
+						const all_entries = [];
+						return new Promise(function (resolve_entries, reject_entries) {
+							const read_batch = function () {
+								dir_reader.readEntries(function (entries) {
+									if (entries.length === 0) {
+										resolve_entries(all_entries);
+										return;
+									}
+									all_entries.push(...entries);
+									read_batch();
+								}, reject_entries);
+							};
+							read_batch();
+						});
+					};
+					read_all_entries(reader).then(function (entries) {
 						drop.dirs.push(next);
 						for (let i = 0; i < entries.length; i++) {
 							drop.add_entry(entries[i], next);
 						}
 						resolve();
-					});
+					}).catch(reject);
 				}));
 			};
 			drop.add_file = function (entry, path) {
