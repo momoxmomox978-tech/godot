@@ -1822,7 +1822,7 @@ void TextEdit::_notification(int p_what) {
 										continue;
 									}
 
-									if ((line == fx.start_line && fx.start_column <= glyphs[j].start) || (fx.start_line < line && line < fx.end_line) || (line == fx.end_line && glyphs[j].end <= fx.end_column)) {
+									if (fx.contains_line(line) && (line != fx.start_line || glyphs[j].end > fx.start_column) && (line != fx.end_line || glyphs[j].start < fx.end_column)) {
 										gl_color.a = fx.opacity;
 									}
 								}

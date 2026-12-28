@@ -80,8 +80,24 @@ const GodotEditorDragDrop = {
 				const next = `${path}/${entry.name}`;
 				drop.pending.push(() => new Promise(function (resolve, reject) {
 					const reader = entry.createReader();
-					reader.readEntries(function (entries) {
-						// Check if this is a project dir
+					const read_all_entries = function (dir_reader) {
+						const all_entries = [];
+						return new Promise(function (resolve_entries, reject_entries) {
+							const read_batch = function () {
+								dir_reader.readEntries(function (entries) {
+									if (entries.length === 0) {
+										resolve_entries(all_entries);
+										return;
+									}
+									all_entries.push(...entries);
+									read_batch();
+								}, reject_entries);
+							};
+							read_batch();
+						});
+					};
+					read_all_entries(reader).then(function (entries) {
+						// Check if this is a project dir.
 						let project = false;
 						for (let i = 0; i < entries.length; i++) {
 							if (entries[i].name !== 'project.godot') {
@@ -115,7 +131,7 @@ const GodotEditorDragDrop = {
 							}
 						}
 						resolve();
-					});
+					}).catch(reject);
 				}));
 			};
 			return drop;
