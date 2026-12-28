@@ -243,7 +243,10 @@ Error FileAccessZip::open_internal(const String &p_path, int p_mode_flags) {
 	ERR_FAIL_NULL_V(zfile, FAILED);
 
 	int err = unzGetCurrentFileInfo64(zfile, &file_info, nullptr, 0, nullptr, 0, nullptr, 0);
-	ERR_FAIL_COND_V(err != UNZ_OK, FAILED);
+	if (err != UNZ_OK) {
+		_close();
+		return FAILED;
+	}
 
 	return OK;
 }
