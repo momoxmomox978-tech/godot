@@ -1749,7 +1749,22 @@ void EditorAssetLibrary::_api_request(const String &p_request, RequestType p_req
 	}
 
 	requester->set_meta("requesting", p_request_type);
-	requester->request(host + "/" + p_request);
+	Error err = requester->request(host + "/" + p_request);
+	if (err != OK) {
+		if (p_is_parallel) {
+			requester->queue_free();
+		} else {
+			requester->set_meta("requesting", REQUESTING_NONE);
+			library_scroll->set_modulate(Color(1, 1, 1));
+		}
+
+		error_label->set_text(TTR("Unable to start the request. Please try again."));
+		error_hb->show();
+
+		if (p_request_type == REQUESTING_CHECK) {
+			_set_library_message_with_action(TTRC("Failed to verify repository."), TTRC("Retry"), callable_mp(this, &EditorAssetLibrary::_request_current_config));
+		}
+	}
 }
 
 void EditorAssetLibrary::_http_request_completed(int p_status, int p_code, const PackedStringArray &headers, const PackedByteArray &p_data, HTTPRequest *p_requester) {
