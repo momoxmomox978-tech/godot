@@ -56,8 +56,7 @@ static void *godot_open(voidpf p_opaque, const void *p_fname, int p_mode) {
 
 static uLong godot_read(voidpf p_opaque, voidpf p_stream, void *r_buf, uLong p_size) {
 	ZipData *zd = (ZipData *)p_stream;
-	zd->f->get_buffer((uint8_t *)r_buf, p_size);
-	return p_size;
+	return zd->f->get_buffer((uint8_t *)r_buf, p_size);
 }
 
 static uLong godot_write(voidpf p_opaque, voidpf p_stream, const void *p_buf, uLong p_size) {
